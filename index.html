@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dasbor Statistik Poin</title>
+    <!-- Muat Framework Desain & Grafik via CDN Super Cepat -->
+    <script src="https://jsdelivr.net"></script>
+    <script src="https://tailwindcss.com"></script>
+    <script src="https://jsdelivr.net"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 font-sans antialiased min-h-screen p-4">
+
+    <!-- Header Judul Dinamis -->
+    <div class="text-center my-6">
+        <h1 id="nama-situs" class="text-2xl font-black tracking-wider text-yellow-500 uppercase">MEMUAT DATA...</h1>
+        <p class="text-xs text-gray-400 mt-1">Dasbor Pemantauan Real-time Komunitas</p>
+    </div>
+
+    <!-- Grid Kartu Angka / Metrik Utama -->
+    <div class="grid grid-cols-2 gap-3 mb-6">
+        <div class="bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg">
+            <p class="text-xs text-gray-400">Total Member</p>
+            <p id="total-member" class="text-xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg">
+            <p class="text-xs text-gray-400">Absen Hari Ini</p>
+            <p id="absen-hari-ini" class="text-xl font-bold text-green-400 mt-1">0</p>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg">
+            <p class="text-xs text-gray-400">Total Poin Beredar</p>
+            <p id="poin-beredar" class="text-xl font-bold text-yellow-400 mt-1">0</p>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg">
+            <p class="text-xs text-gray-400">Status Lotre</p>
+            <p id="status-lotre" class="text-xl font-bold text-blue-400 mt-1">-</p>
+        </div>
+    </div>
+
+    <!-- Kontainer Grafik Batang -->
+    <div class="bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg mb-6">
+        <h3 class="text-sm font-bold text-gray-300 mb-3 uppercase tracking-wide">📊 Tren Event Aktif</h3>
+        <div class="relative h-64">
+            <canvas id="grafikBatang"></canvas>
+        </div>
+    </div>
+
+    <!-- Logika Integrasi JavaScript -->
+    <script>
+        // 1. Inisialisasi SDK Mini App Telegram
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand(); // Rentangkan layar penuh otomatis saat dibuka
+
+        // 📝 ALAMAT IP VPS ANDA (Ganti text di bawah dengan IP Publik VPS Windows Anda!)
+        const ALAMAT_IP_VPS = "http://103.178.153";
+
+        async function muatStatistikPusat() {
+            try {
+                // Ambil string autentikasi aman dari internal Telegram klien
+                const initDataRaw = tg.initData;
+
+                // Tembak API VPS dengan membawa Token Keamanan di Header Authorization
+                const response = await fetch(ALAMAT_IP_VPS, {
+                    method: 'GET',
+                    headers: { 'Authorization': initDataRaw }
+                });
+
+                if (!response.ok) {
+                    throw new Error("Akses ditolak atau server VPS mati.");
+                }
+
+                const data = await response.json();
+
+                // Suntikkan angka ke elemen HTML
+                document.getElementById('nama-situs').innerText = data.nama_situs;
+                document.getElementById('total-member').innerText = data.total_member + " User";
+                document.getElementById('absen-hari-ini').innerText = data.absen_hari_ini + " User";
+                document.getElementById('poin-beredar').innerText = data.poin_beredar.toLocaleString('id-ID') + " Poin";
+                document.getElementById('status-lotre').innerText = data.status_lotre ? "🔓 AKTIF" : "🔒 TUTUP";
+
+                // 2. Gambar Grafik Batang Interaktif menggunakan Chart.js
+                const ctx = document.getElementById('grafikBatang').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Tiket Lotre Terjual', 'Peserta Giveaway'],
+                        datasets: [{
+                            label: 'Jumlah Partisipasi',
+                            data: [data.tiket_lotre, data.peserta_giveaway],
+                            backgroundColor: ['#eab308', '#3b82f6'],
+                            borderWidth: 0,
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: '#1f2937' }, ticks: { color: '#9ca3af' } },
+                            x: { grid: { display: false }, ticks: { color: '#9ca3af' } }
+                        }
+                    }
+                });
+
+            } catch (error) {
+                document.getElementById('nama-situs').innerText = "AKSES DITOLAK";
+                document.getElementById('nama-situs').className = "text-center text-red-500 font-bold";
+                alert(error.message);
+            }
+        }
+
+        // Jalankan fungsi otomatis saat halaman terbuka
+        muatStatistikPusat();
+    </script>
+</body>
+</html>
